@@ -14,7 +14,6 @@ private:
     };
 
     inline static int s_createdCount{ 0 };
-
     int m_id{};
     std::string m_name{};
     std::shared_ptr<HealthState> m_healthState{};
@@ -31,7 +30,7 @@ public:
     BaseCharacter(std::string_view name, int maxHealth, int attack);
     BaseCharacter(const BaseCharacter& other);
     BaseCharacter(BaseCharacter&& other) noexcept;
-    virtual ~BaseCharacter();
+    virtual ~BaseCharacter() noexcept = default;
 
     BaseCharacter& operator=(const BaseCharacter& other);
     BaseCharacter& operator=(BaseCharacter&& other) noexcept;
@@ -44,9 +43,9 @@ public:
     int GetMaxHealth() const;
     int GetAttack() const;
     int GetId() const;
-
     static int GetCreatedCount();
 
+    std::string_view GetKind() const; // Невиртуальный метод.
     virtual std::string_view GetRole() const = 0;
     virtual std::string Describe() const;
     virtual std::unique_ptr<BaseCharacter> Clone() const = 0;

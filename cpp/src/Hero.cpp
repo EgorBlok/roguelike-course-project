@@ -1,39 +1,26 @@
 #include "Hero.hpp"
+#include "GameRuleException.hpp"
 
 #include <iostream>
+#include <limits>
+#include <random>
+#include <utility>
 
 Hero::Hero(std::string_view name, int maxHealth, int attack)
     : BaseCharacter{ name.empty() ? std::string_view{ "Безымянный герой" } : name,
                      maxHealth, attack }
-{
-    std::cout << "[Hero] Конструктор: " << GetName() << '\n';
-}
-
-Hero::Hero(const Hero& other)
-    : BaseCharacter{ other }
-    , m_coins{ other.m_coins }
-    , m_inventory{ other.m_inventory }
-    , m_enemy{ other.m_enemy }
-{
-    std::cout << "[Hero] Копирование: " << GetName() << '\n';
-}
-
-Hero::~Hero()
-{
-    std::cout << "[Hero] Деструктор: " << GetName() << '\n';
-}
+{}
 
 Hero& Hero::operator=(const Hero& other)
 {
-    if (this == &other)
+    if (this != &other)
     {
-        return *this;
+        Inventory inventory{ other.m_inventory };
+        BaseCharacter::operator=(other);
+        m_inventory = std::move(inventory);
+        m_coins = other.m_coins;
+        m_enemy = other.m_enemy;
     }
-
-    BaseCharacter::operator=(other);
-    m_coins = other.m_coins;
-    m_inventory = other.m_inventory;
-    m_enemy = other.m_enemy;
     return *this;
 }
 
@@ -41,31 +28,47 @@ void Hero::Heal(int amount)
 {
     if (!IsAlive() || amount <= 0 || GetHealth() == GetMaxHealth())
     {
-        std::cout << "Лечение невозможно\n";
-        return;
+        throw GameRuleException{ "Лечение невозможно" };
     }
-
     RestoreHealth(amount);
-    std::cout << GetName() << " восстанавливает HP: " << GetHealth() << '\n';
 }
 
 void Hero::AttackEnemy()
 {
+    static std::mt19937 generator{ std::random_device{}() };
+    std::uniform_int_distribution<int> distribution{ 1, 100 };
+    AttackEnemy(distribution(generator));
+}
+
+void Hero::AttackEnemy(int roll)
+{
     if (!IsAlive())
     {
-        std::cout << "Погибший герой не может атаковать\n";
-        return;
+        throw GameRuleException{ "Погибший герой не может атаковать" };
     }
-
-    const std::shared_ptr<Enemy> enemy = m_enemy.lock();
+    const auto enemy = m_enemy.lock();
     if (!enemy || !enemy->IsAlive())
     {
-        std::cout << "Нет живого противника\n";
-        return;
+        throw GameRuleException{ "Нет живого противника" };
+    }
+    if (roll < 1 || roll > 100)
+    {
+        throw GameRuleException{ "Результат проверки шанса должен быть от 1 до 100" };
     }
 
-    std::cout << GetName() << " атакует " << enemy->GetName() << '\n';
-    enemy->TakeDamage(GetAttack());
+    int damage = GetAttack();
+    if (const auto* talisman = m_inventory.GetActiveTalisman())
+    {
+        damage = talisman->ModifyDamage(damage, roll);
+    }
+    enemy->TakeDamage(damage);
+    std::cout << GetName() << " атакует " << enemy->GetName()
+              << ": " << damage << " урона";
+    if (damage > GetAttack())
+    {
+        std::cout << " (критический удар)";
+    }
+    std::cout << ", HP врага: " << enemy->GetHealth() << '\n';
 }
 
 void Hero::SetEnemy(const std::shared_ptr<Enemy>& enemy)
@@ -75,28 +78,18 @@ void Hero::SetEnemy(const std::shared_ptr<Enemy>& enemy)
 
 void Hero::AddCoins(int amount)
 {
-    if (amount > 0)
+    if (amount <= 0 || amount > std::numeric_limits<int>::max() - m_coins)
     {
-        m_coins += amount;
+        throw GameRuleException{ "Недопустимое количество монет" };
     }
+    m_coins += amount;
 }
 
-int Hero::GetCoins() const
-{
-    return m_coins;
-}
+int Hero::GetCoins() const { return m_coins; }
+Inventory& Hero::GetInventory() { return m_inventory; }
+const Inventory& Hero::GetInventory() const { return m_inventory; }
+std::string_view Hero::GetRole() const { return "Герой"; }
 
-Inventory& Hero::GetInventory()
-{
-    return m_inventory;
-}
-
-std::string_view Hero::GetRole() const
-{
-    return "Герой";
-}
-
-// Дополняет реализацию базового класса.
 std::string Hero::Describe() const
 {
     return BaseCharacter::Describe() + ", монеты: " + std::to_string(m_coins);
