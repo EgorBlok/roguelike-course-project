@@ -1,12 +1,11 @@
 public abstract class BaseCharacter {
-    // Вложенный объект нужен для демонстрации двух способов копирования.
     private static class HealthState {
         private final int maxHealth;
         private int health;
 
         private HealthState(int maxHealth) {
-            this.maxHealth = Math.max(1, maxHealth);
-            this.health = this.maxHealth;
+            this.maxHealth = maxHealth;
+            this.health = maxHealth;
         }
 
         private HealthState(HealthState other) {
@@ -16,27 +15,26 @@ public abstract class BaseCharacter {
     }
 
     private static int createdCount = 0;
-
     private final int id;
     private final String name;
     private final int attack;
     private HealthState healthState;
 
     protected BaseCharacter(String name, int maxHealth, int attack) {
+        if (maxHealth <= 0 || attack <= 0) {
+            throw new GameRuleException("Здоровье и атака должны быть положительными");
+        }
         this.id = nextId();
         this.name = name == null || name.isEmpty() ? "Без имени" : name;
-        this.attack = Math.max(1, attack);
+        this.attack = attack;
         this.healthState = new HealthState(maxHealth);
-        System.out.println("[BaseCharacter] Конструктор: " + this.name);
     }
 
-    // Конструктор копирования: создаём отдельный HealthState.
     protected BaseCharacter(BaseCharacter other) {
         this.id = nextId();
         this.name = other.name;
         this.attack = other.attack;
         this.healthState = new HealthState(other.healthState);
-        System.out.println("[BaseCharacter] Копирование: " + this.name);
     }
 
     private static int nextId() {
@@ -49,23 +47,19 @@ public abstract class BaseCharacter {
 
     public void takeDamage(int damage) {
         if (!isAlive()) {
-            System.out.println(name + " уже побеждён");
-            return;
+            throw new GameRuleException("Персонаж уже побеждён");
         }
         if (damage <= 0) {
-            System.out.println("Некорректный урон");
-            return;
+            throw new GameRuleException("Урон должен быть положительным");
         }
-
         healthState.health = Math.max(0, healthState.health - damage);
-        System.out.println(name + " получает " + damage + " урона. HP: "
-                + getHealth() + "/" + getMaxHealth());
     }
 
     protected void restoreHealth(int amount) {
-        if (isAlive() && amount > 0) {
-            healthState.health = Math.min(healthState.maxHealth, healthState.health + amount);
+        if (!isAlive() || amount <= 0) {
+            throw new GameRuleException("Восстановление здоровья невозможно");
         }
+        healthState.health += Math.min(amount, getMaxHealth() - getHealth());
     }
 
     protected void shareHealthWith(BaseCharacter other) {
@@ -99,6 +93,11 @@ public abstract class BaseCharacter {
 
     public int getId() {
         return id;
+    }
+
+    // Статический метод выбирается по типу класса, а не объекта.
+    public static String getKind() {
+        return "Персонаж";
     }
 
     public String describe() {
