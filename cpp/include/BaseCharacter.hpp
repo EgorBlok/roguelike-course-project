@@ -3,6 +3,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <iosfwd>
 
 class BaseCharacter
 {
@@ -45,9 +46,13 @@ public:
     int GetId() const;
     static int GetCreatedCount();
 
-    std::string_view GetKind() const; // Невиртуальный метод.
+    std::string_view GetKind() const;
     virtual std::string_view GetRole() const = 0;
     virtual std::string Describe() const;
     virtual std::unique_ptr<BaseCharacter> Clone() const = 0;
     virtual void ShowInfo() const = 0;
 };
+
+std::ostream& operator<<(
+    std::ostream& out,
+    const BaseCharacter& character);

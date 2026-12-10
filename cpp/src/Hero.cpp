@@ -2,7 +2,6 @@
 #include "GameRuleException.hpp"
 
 #include <iostream>
-#include <limits>
 #include <random>
 #include <utility>
 
@@ -78,21 +77,29 @@ void Hero::SetEnemy(const std::shared_ptr<Enemy>& enemy)
 
 void Hero::AddCoins(int amount)
 {
-    if (amount <= 0 || amount > std::numeric_limits<int>::max() - m_coins)
+    if (amount <= 0)
     {
-        throw GameRuleException{ "Недопустимое количество монет" };
+        throw GameRuleException{
+            "Недопустимое количество монет"
+        };
     }
-    m_coins += amount;
+
+    m_coins += Coins{ amount };
 }
 
-int Hero::GetCoins() const { return m_coins; }
+int Hero::GetCoins() const
+{
+    return m_coins.GetAmount();
+}
 Inventory& Hero::GetInventory() { return m_inventory; }
 const Inventory& Hero::GetInventory() const { return m_inventory; }
 std::string_view Hero::GetRole() const { return "Герой"; }
 
 std::string Hero::Describe() const
 {
-    return BaseCharacter::Describe() + ", монеты: " + std::to_string(m_coins);
+    return BaseCharacter::Describe()
+        + ", монеты: "
+        + std::to_string(GetCoins());
 }
 
 std::unique_ptr<BaseCharacter> Hero::Clone() const

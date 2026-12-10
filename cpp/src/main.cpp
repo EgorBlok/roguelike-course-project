@@ -1,36 +1,16 @@
-#include "Battle.hpp"
-#include "BerserkerTalisman.hpp"
+#include "Hero.hpp"
+#include "Enemy.hpp"
 #include "Boss.hpp"
-#include "GameRuleException.hpp"
-#include "HealerTalisman.hpp"
+#include "Coins.hpp"
+#include "CharacterCatalog.hpp"
+#include "NumericUtils.hpp"
 
-#include <exception>
 #include <iostream>
 #include <memory>
 
 #ifdef _WIN32
 #include <windows.h>
 #endif
-
-// Пункт 2: одна функция для разных реализаций интерфейса.
-void ShowReward(const IRewardable& character)
-{
-    std::cout << "Награда: " << character.GetReward() << " монет\n";
-}
-
-// Пункт 5: проверяем наличие возможности, а не конкретный класс.
-void CheckReward(const BaseCharacter& character)
-{
-    std::cout << character.GetName() << ": ";
-    if (const auto* rewardable = dynamic_cast<const IRewardable*>(&character))
-    {
-        ShowReward(*rewardable);
-    }
-    else
-    {
-        std::cout << "Награда не предусмотрена\n";
-    }
-}
 
 int main()
 {
@@ -39,94 +19,136 @@ int main()
     SetConsoleCP(CP_UTF8);
 #endif
 
+    std::cout << std::boolalpha;
+
     Hero hero{ "Рыцарь", 100, 20 };
     Enemy enemy{ "Орк", 30, 8 };
-    Boss boss{ "Страж подземелья", 60, 12 };
+    Boss boss{ "Страж", 60, 12 };
 
-    std::cout << "\n1. Интерфейс и множественное наследование\n";
-    ShowReward(enemy);
-    ShowReward(boss);
+    // 1. Перегрузка методов.
+    std::cout << "\n1. Перегрузка методов\n";
 
-    std::cout << "\n2. Раннее и позднее связывание\n";
-    const BaseCharacter& character = boss;
-    std::cout << "GetKind через Boss: " << boss.GetKind() << '\n';
-    std::cout << "GetKind через BaseCharacter: " << character.GetKind() << '\n';
-    std::cout << "GetRole через BaseCharacter: " << character.GetRole() << '\n';
+    CharacterCatalog<Enemy> enemies;
 
-    std::cout << "\n3. Проверка типа\n";
-    CheckReward(hero);
-    CheckReward(enemy);
-    CheckReward(boss);
+    auto orc = std::make_unique<Enemy>("Орк", 30, 8);
+    const int orcId = orc->GetId();
 
-    std::cout << "\n4. Динамическое конфигурирование\n";
-    hero.GetInventory().EquipTalisman(std::make_unique<BerserkerTalisman>());
-    std::cout << "Талисман: " << hero.GetInventory().GetTalisman() << '\n';
-    std::cout << "Урон при проверке шанса 10: "
-              << hero.GetInventory().GetActiveTalisman()->ModifyDamage(hero.GetAttack(), 10)
-              << '\n';
-    hero.GetInventory().EquipTalisman(std::make_unique<HealerTalisman>());
-    std::cout << "Талисман: " << hero.GetInventory().GetTalisman() << '\n';
-    std::cout << "Урон при проверке шанса 10: "
-              << hero.GetInventory().GetActiveTalisman()->ModifyDamage(hero.GetAttack(), 10)
+    enemies.Add(std::move(orc));
+
+    const auto* byName = enemies.Find("Орк");
+    const auto* byId = enemies.Find(orcId);
+
+    if (byName && byId)
+    {
+        std::cout << "По имени: " << *byName << '\n';
+        std::cout << "По ID: " << *byId << '\n';
+        std::cout << "Один объект: "
+                  << (byName == byId) << '\n';
+    }
+
+    std::cout << "Несуществующий персонаж: "
+              << (enemies.Find("Гоблин") == nullptr)
               << '\n';
 
-    std::cout << "\n5. Глубокое копирование талисмана\n";
-    Hero copy{ hero };
-    copy.GetInventory().EquipTalisman(std::make_unique<BerserkerTalisman>());
-    std::cout << "Оригинал: " << hero.GetInventory().GetTalisman() << '\n';
-    std::cout << "Копия: " << copy.GetInventory().GetTalisman() << '\n';
+    // 2. Перегрузка операторов.
+    std::cout << "\n2. Перегрузка операторов\n";
 
-    std::cout << "\n6. Исключения и строгая гарантия\n";
-    try
-    {
-        for (int i = 0; i < 5; ++i)
-        {
-            hero.GetInventory().AddItem("Зелье");
-        }
-        std::cout << "Добавлено: " << hero.GetInventory().GetItemsCount() << '\n';
-        hero.GetInventory().AddItem("Шестой предмет");
-    }
-    catch (const GameRuleException& error)
-    {
-        std::cout << "Отказ: " << error.what() << '\n';
-    }
-    catch (const std::exception& error)
-    {
-        std::cerr << "Ошибка инвентаря: " << error.what() << '\n';
-        return 1;
-    }
-    std::cout << "Предметов после отказа: " << hero.GetInventory().GetItemsCount() << '\n';
-    hero.GetInventory().RemoveItem("Зелье");
-    std::cout << "После удаления: " << hero.GetInventory().GetItemsCount() << '\n';
+    const Coins reward{ 10 };
+    const Coins bonus{ 5 };
 
-    std::cout << "\n7. Пошаговый бой с обычным врагом и боссом\n";
-    hero.TakeDamage(40);
-    Battle first{ hero, std::make_shared<Enemy>("Скелет", 30, 8) };
-    while (!first.IsFinished())
-    {
-        first.PlayRound();
-    }
-    if (hero.IsAlive())
-    {
-        Battle finalBattle{ hero, std::make_shared<Boss>("Страж", 60, 12) };
-        while (!finalBattle.IsFinished())
-        {
-            finalBattle.PlayRound();
-        }
-    }
-    std::cout << "Итог: " << (hero.IsAlive() ? "Победа" : "Поражение")
-              << ", HP: " << hero.GetHealth() << ", монеты: " << hero.GetCoins() << '\n';
+    Coins total = reward + bonus;
 
-    std::cout << "\n8. Повторное действие после окончания боя\n";
-    try
+    std::cout << reward << " + " << bonus
+              << " = " << total << '\n';
+
+    total += Coins{ 20 };
+
+    std::cout << "После += 20: " << total << '\n';
+
+    std::cout << "reward == bonus: "
+              << (reward == bonus) << '\n';
+
+    std::cout << "reward == Coins(10): "
+              << (reward == Coins{ 10 }) << '\n';
+
+    std::cout << "reward > bonus: "
+              << (reward > bonus) << '\n';
+
+    std::cout << "reward < total: "
+              << (reward < total) << '\n';
+
+    hero.AddCoins(10);
+    hero.AddCoins(5);
+
+    std::cout << "Монеты героя: "
+              << hero.GetCoins() << '\n';
+
+    // 3. Дружественная функция и вывод иерархии.
+    std::cout << "\n3. Вывод объектов\n";
+
+    std::cout << "Дружественная функция: "
+              << total << '\n';
+
+    const BaseCharacter& heroRef = hero;
+    const BaseCharacter& enemyRef = enemy;
+    const BaseCharacter& bossRef = boss;
+
+    std::cout << heroRef << '\n';
+    std::cout << enemyRef << '\n';
+    std::cout << bossRef << '\n';
+
+    // 4. Шаблонная функция и концепт.
+    std::cout << "\n4. Шаблонная функция\n";
+
+    hero.TakeDamage(35);
+
+    std::cout << "Здоровье героя: "
+              << Percent(hero.GetHealth(),
+                         hero.GetMaxHealth())
+              << "%\n";
+
+    std::cout << "Дробные числа: "
+              << Percent(2.5, 10.0)
+              << "%\n";
+
+    // Недопустимый тип: концепт Numeric не выполнен.
+    // Percent("65", "100");
+
+    // 5. Шаблонный класс и шаблонный метод.
+    std::cout << "\n5. Шаблонный класс\n";
+
+    CharacterCatalog<Boss> bosses;
+
+    bosses.Add(
+        std::make_unique<Boss>("Страж", 60, 12));
+
+    bosses.Add(
+        std::make_unique<Boss>("Дракон", 100, 25));
+
+    std::cout << "До переноса:\n";
+    std::cout << "Противников: "
+              << enemies.Size() << '\n';
+    std::cout << "Боссов: "
+              << bosses.Size() << '\n';
+
+    enemies.TakeAll(bosses);
+
+    std::cout << "После переноса:\n";
+    std::cout << "Противников: "
+              << enemies.Size() << '\n';
+    std::cout << "Боссов: "
+              << bosses.Size() << '\n';
+
+    const auto* dragon = enemies.Find("Дракон");
+
+    if (dragon)
     {
-        first.PlayRound();
+        std::cout << "Найден: " << *dragon << '\n';
     }
-    catch (const GameRuleException& error)
-    {
-        std::cout << "Отказ: " << error.what() << '\n';
-    }
-    std::cout << "Монеты не изменились: " << hero.GetCoins() << '\n';
+
+    // Недопустимые операции:
+    // CharacterCatalog<int> numbers;
+    // bosses.TakeAll(enemies);
 
     return 0;
 }

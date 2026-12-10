@@ -3,11 +3,12 @@
 #include "BaseCharacter.hpp"
 #include "Enemy.hpp"
 #include "Inventory.hpp"
+#include "Coins.hpp"
 
 class Hero final : public BaseCharacter
 {
 private:
-    int m_coins{ 0 };
+    Coins m_coins{};
     Inventory m_inventory{};
     std::weak_ptr<Enemy> m_enemy{};
 
