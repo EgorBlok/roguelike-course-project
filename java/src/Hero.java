@@ -1,4 +1,7 @@
+import java.util.Random;
+
 public final class Hero extends BaseCharacter {
+    private static final Random RANDOM = new Random();
     private int coins;
     private final Inventory inventory;
     private Enemy enemy;
@@ -7,38 +10,47 @@ public final class Hero extends BaseCharacter {
         super(name == null || name.isEmpty() ? "Безымянный герой" : name,
                 maxHealth, attack);
         this.inventory = new Inventory();
-        System.out.println("[Hero] Конструктор: " + getName());
     }
 
-    // Копируем героя и инвентарь, но внешний противник остаётся общим.
     public Hero(Hero other) {
         super(other);
         this.coins = other.coins;
         this.inventory = new Inventory(other.inventory);
         this.enemy = other.enemy;
-        System.out.println("[Hero] Конструктор копирования: " + getName());
     }
 
     public void heal(int amount) {
         if (!isAlive() || amount <= 0 || getHealth() == getMaxHealth()) {
-            System.out.println("Лечение невозможно");
-            return;
+            throw new GameRuleException("Лечение невозможно");
         }
         restoreHealth(amount);
-        System.out.println(getName() + " восстанавливает HP: " + getHealth());
     }
 
     public void attackEnemy() {
+        attackEnemy(RANDOM.nextInt(100) + 1);
+    }
+
+    public void attackEnemy(int roll) {
         if (!isAlive()) {
-            System.out.println("Погибший герой не может атаковать");
-            return;
+            throw new GameRuleException("Погибший герой не может атаковать");
         }
         if (enemy == null || !enemy.isAlive()) {
-            System.out.println("Нет живого противника");
-            return;
+            throw new GameRuleException("Нет живого противника");
         }
-        System.out.println(getName() + " атакует " + enemy.getName());
-        enemy.takeDamage(getAttack());
+        if (roll < 1 || roll > 100) {
+            throw new GameRuleException("Результат проверки шанса должен быть от 1 до 100");
+        }
+        int damage = getAttack();
+        Talisman talisman = inventory.getActiveTalisman();
+        if (talisman != null) {
+            damage = talisman.modifyDamage(damage, roll);
+        }
+        enemy.takeDamage(damage);
+        System.out.print(getName() + " атакует " + enemy.getName() + ": " + damage + " урона");
+        if (damage > getAttack()) {
+            System.out.print(" (критический удар)");
+        }
+        System.out.println(", HP врага: " + enemy.getHealth());
     }
 
     public void setEnemy(Enemy enemy) {
@@ -46,9 +58,10 @@ public final class Hero extends BaseCharacter {
     }
 
     public void addCoins(int amount) {
-        if (amount > 0) {
-            coins += amount;
+        if (amount <= 0 || amount > Integer.MAX_VALUE - coins) {
+            throw new GameRuleException("Недопустимое количество монет");
         }
+        coins += amount;
     }
 
     public boolean addItem(String name) {
@@ -59,8 +72,8 @@ public final class Hero extends BaseCharacter {
         return inventory.removeItem(name);
     }
 
-    public boolean equipTalisman(String name) {
-        return inventory.equipTalisman(name);
+    public boolean equipTalisman(Talisman talisman) {
+        return inventory.equipTalisman(talisman);
     }
 
     public int getItemsCount() {
@@ -75,12 +88,15 @@ public final class Hero extends BaseCharacter {
         return coins;
     }
 
+    public Inventory getInventory() {
+        return inventory;
+    }
+
     @Override
     public String getRole() {
         return "Герой";
     }
 
-    // Используем готовую реализацию базового класса и дополняем её.
     @Override
     public String describe() {
         return super.describe() + ", монеты: " + coins;

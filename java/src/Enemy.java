@@ -1,36 +1,39 @@
 import java.util.Objects;
 
-public class Enemy extends BaseCharacter {
+public class Enemy extends BaseCharacter implements Rewardable, Comparable<Enemy> {
     public Enemy() {
         this("Безымянный противник", 30, 5);
-        System.out.println("[Enemy] Конструктор по умолчанию");
     }
 
     public Enemy(String name, int maxHealth, int attack) {
         super(name == null || name.isEmpty() ? "Неизвестный противник" : name,
                 maxHealth, attack);
-        System.out.println("[Enemy] Конструктор с параметрами");
     }
 
-    // Глубокое копирование через конструктор базового класса.
     public Enemy(Enemy other) {
         super(other);
-        System.out.println("[Enemy] Конструктор копирования");
     }
 
     public Enemy shallowCopy() {
-        Enemy copy = new Enemy(this);
+        Enemy copy = cloneCharacter();
         copy.shareHealthWith(this);
         return copy;
     }
 
     public int attack() {
         if (!isAlive()) {
-            System.out.println(getName() + " не может атаковать");
-            return 0;
+            throw new GameRuleException("Побеждённый враг не может атаковать");
         }
-        System.out.println(getName() + " атакует. Урон: " + getAttack());
         return getAttack();
+    }
+
+    @Override
+    public int getReward() {
+        return 10;
+    }
+
+    public static String getKind() {
+        return "Враг";
     }
 
     @Override
@@ -38,11 +41,9 @@ public class Enemy extends BaseCharacter {
         return "Противник";
     }
 
-    // В отличие от Hero, полностью заменяет метод базового класса.
     @Override
     public String describe() {
-        return "Враг " + getName() + ", HP: " + getHealth()
-                + "/" + getMaxHealth() + ", атака: " + getAttack();
+        return "Враг: " + getBaseInfo();
     }
 
     @Override
@@ -55,8 +56,23 @@ public class Enemy extends BaseCharacter {
         System.out.println(describe());
     }
 
-    // Равными считаем противников одного вида с одинаковыми исходными параметрами.
-    // Текущее HP в сравнение не входит: оно меняется во время боя.
+    @Override
+    public int compareTo(Enemy other) {
+        int result = Integer.compare(getMaxHealth(), other.getMaxHealth());
+        if (result != 0) {
+            return result;
+        }
+        result = getName().compareTo(other.getName());
+        if (result != 0) {
+            return result;
+        }
+        result = Integer.compare(getAttack(), other.getAttack());
+        if (result != 0) {
+            return result;
+        }
+        return getClass().getName().compareTo(other.getClass().getName());
+    }
+
     @Override
     public boolean equals(Object obj) {
         if (this == obj) {
