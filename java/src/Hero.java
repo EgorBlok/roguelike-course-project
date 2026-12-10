@@ -2,7 +2,7 @@ import java.util.Random;
 
 public final class Hero extends BaseCharacter {
     private static final Random RANDOM = new Random();
-    private int coins;
+    private Coins coins = new Coins();
     private final Inventory inventory;
     private Enemy enemy;
 
@@ -57,12 +57,14 @@ public final class Hero extends BaseCharacter {
         this.enemy = enemy;
     }
 
-    public void addCoins(int amount) {
-        if (amount <= 0 || amount > Integer.MAX_VALUE - coins) {
-            throw new GameRuleException("Недопустимое количество монет");
-        }
-        coins += amount;
+public void addCoins(int amount) {
+    if (amount <= 0) {
+        throw new GameRuleException(
+                "Недопустимое количество монет");
     }
+
+    coins = coins.plus(new Coins(amount));
+}
 
     public boolean addItem(String name) {
         return inventory.addItem(name);
@@ -85,7 +87,7 @@ public final class Hero extends BaseCharacter {
     }
 
     public int getCoins() {
-        return coins;
+        return coins.getAmount();
     }
 
     public Inventory getInventory() {
@@ -99,7 +101,7 @@ public final class Hero extends BaseCharacter {
 
     @Override
     public String describe() {
-        return super.describe() + ", монеты: " + coins;
+        return super.describe() + ", монеты: " + getCoins();
     }
 
     @Override

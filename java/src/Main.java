@@ -1,105 +1,133 @@
-import java.util.Arrays;
-
 public class Main {
-    private static void showReward(Rewardable character) {
-        System.out.println("Награда: " + character.getReward() + " монет");
-    }
-
-    private static void checkReward(BaseCharacter character) {
-        System.out.print(character.getName() + ": ");
-        if (character instanceof Rewardable rewardable) {
-            showReward(rewardable);
-        } else {
-            System.out.println("Награда не предусмотрена");
-        }
-    }
-
-    private static void tryAddItem(Inventory inventory, String name) {
-        try {
-            inventory.addItem(name);
-            System.out.println("Добавлен предмет: " + name);
-        } catch (GameRuleException error) {
-            System.out.println("Отказ: " + error.getMessage());
-        } finally {
-            System.out.println("Попытка добавления завершена. Предметов: "
-                    + inventory.getItemsCount());
-        }
-    }
-
     public static void main(String[] args) {
         Hero hero = new Hero("Рыцарь", 100, 20);
         Enemy enemy = new Enemy("Орк", 30, 8);
-        Boss boss = new Boss("Страж подземелья", 60, 12);
+        Boss boss = new Boss("Страж", 60, 12);
 
-        System.out.println("\n1. Интерфейс и наследование");
-        showReward(enemy);
-        showReward(boss);
+        // 1. Перегрузка методов.
+        System.out.println("\n1. Перегрузка методов");
 
-        System.out.println("\n2. Раннее и позднее связывание");
-        BaseCharacter character = boss;
-        // Статические методы вызываются по имени класса.
-        System.out.println("getKind через Boss: " + Boss.getKind());
-        System.out.println("getKind через BaseCharacter: " + BaseCharacter.getKind());
-        System.out.println("getRole через BaseCharacter: " + character.getRole());
+        CharacterCatalog<Enemy> enemies =
+                new CharacterCatalog<>();
 
-        System.out.println("\n3. Проверка типа");
-        checkReward(hero);
-        checkReward(enemy);
-        checkReward(boss);
+        Enemy orc = new Enemy("Орк", 30, 8);
+        int orcId = orc.getId();
 
-        System.out.println("\n4. Динамическое конфигурирование");
-        hero.equipTalisman(new BerserkerTalisman());
-        System.out.println("Талисман: " + hero.getTalisman());
-        System.out.println("Урон при проверке шанса 10: "
-                + hero.getInventory().getActiveTalisman().modifyDamage(hero.getAttack(), 10));
-        hero.equipTalisman(new HealerTalisman());
-        System.out.println("Талисман: " + hero.getTalisman());
-        System.out.println("Урон при проверке шанса 10: "
-                + hero.getInventory().getActiveTalisman().modifyDamage(hero.getAttack(), 10));
+        enemies.add(orc);
 
-        System.out.println("\n5. Глубокое копирование талисмана");
-        Hero copy = new Hero(hero);
-        copy.equipTalisman(new BerserkerTalisman());
-        System.out.println("Оригинал: " + hero.getTalisman());
-        System.out.println("Копия: " + copy.getTalisman());
+        Enemy byName = enemies.find("Орк");
+        Enemy byId = enemies.find(orcId);
 
-        System.out.println("\n6. Исключения и finally");
-        for (int i = 0; i < 4; i++) {
-            hero.addItem("Зелье");
-        }
-        tryAddItem(hero.getInventory(), "Эликсир");
-        tryAddItem(hero.getInventory(), "Шестой предмет");
-        hero.removeItem("Зелье");
-        System.out.println("После удаления: " + hero.getItemsCount());
+        if (byName != null && byId != null) {
+            System.out.println("По имени: " + byName);
+            System.out.println("По ID: " + byId);
 
-        System.out.println("\n7. Стандартный интерфейс Comparable");
-        Enemy[] enemies = { boss, enemy, new Enemy("Слизень", 15, 3) };
-        Arrays.sort(enemies);
-        for (Enemy current : enemies) {
-            System.out.println(current.getName() + ": " + current.getMaxHealth() + " HP");
+            System.out.println("Один объект: "
+                    + (byName == byId));
         }
 
-        System.out.println("\n8. Пошаговый бой с обычным врагом и боссом");
-        hero.takeDamage(40);
-        Battle first = new Battle(hero, new Enemy("Скелет", 30, 8));
-        while (!first.isFinished()) {
-            first.playRound();
-        }
-        if (hero.isAlive()) {
-            Battle finalBattle = new Battle(hero, new Boss("Страж", 60, 12));
-            while (!finalBattle.isFinished()) {
-                finalBattle.playRound();
-            }
-        }
-        System.out.println("Итог: " + (hero.isAlive() ? "Победа" : "Поражение")
-                + ", HP: " + hero.getHealth() + ", монеты: " + hero.getCoins());
+        System.out.println("Несуществующий персонаж: "
+                + (enemies.find("Гоблин") == null));
 
-        System.out.println("\n9. Повторное действие после окончания боя");
-        try {
-            first.playRound();
-        } catch (GameRuleException error) {
-            System.out.println("Отказ: " + error.getMessage());
+        // 2. Аналоги перегруженных операторов.
+        System.out.println("\n2. Аналоги операторов");
+
+        Coins reward = new Coins(10);
+        Coins bonus = new Coins(5);
+
+        Coins total = reward.plus(bonus);
+
+        System.out.println(reward + " + " + bonus
+                + " = " + total);
+
+        total = total.plus(new Coins(20));
+
+        System.out.println("После добавления 20: "
+                + total);
+
+        System.out.println("reward.equals(bonus): "
+                + reward.equals(bonus));
+
+        System.out.println("reward.equals(Coins(10)): "
+                + reward.equals(new Coins(10)));
+
+        System.out.println("reward > bonus: "
+                + (reward.compareTo(bonus) > 0));
+
+        System.out.println("reward < total: "
+                + (reward.compareTo(total) < 0));
+
+        hero.addCoins(10);
+        hero.addCoins(5);
+
+        System.out.println("Монеты героя: "
+                + hero.getCoins());
+
+        // 3. Package-private и вывод иерархии.
+        System.out.println("\n3. Вывод объектов");
+
+        System.out.println("Package-private getAmount(): "
+                + total.getAmount());
+
+        System.out.println("Метод toString(): " + total);
+
+        BaseCharacter heroRef = hero;
+        BaseCharacter enemyRef = enemy;
+        BaseCharacter bossRef = boss;
+
+        System.out.println(heroRef);
+        System.out.println(enemyRef);
+        System.out.println(bossRef);
+
+        // 4. Обобщённый метод.
+        System.out.println("\n4. Обобщённый метод");
+
+        hero.takeDamage(35);
+
+        System.out.println("Здоровье героя: "
+                + NumericUtils.percent(
+                        hero.getHealth(),
+                        hero.getMaxHealth())
+                + "%");
+
+        System.out.println("Дробные числа: "
+                + NumericUtils.percent(2.5, 10.0)
+                + "%");
+
+        // Недопустимый тип:
+        // NumericUtils.percent("65", "100");
+
+        // 5. Обобщённый класс.
+        System.out.println("\n5. Обобщённый класс");
+
+        CharacterCatalog<Boss> bosses =
+                new CharacterCatalog<>();
+
+        bosses.add(new Boss("Страж", 60, 12));
+        bosses.add(new Boss("Дракон", 100, 25));
+
+        System.out.println("До переноса:");
+        System.out.println("Противников: "
+                + enemies.size());
+        System.out.println("Боссов: "
+                + bosses.size());
+
+        enemies.takeAll(bosses);
+
+        System.out.println("После переноса:");
+        System.out.println("Противников: "
+                + enemies.size());
+        System.out.println("Боссов: "
+                + bosses.size());
+
+        Enemy dragon = enemies.find("Дракон");
+
+        if (dragon != null) {
+            System.out.println("Найден: " + dragon);
         }
-        System.out.println("Монеты не изменились: " + hero.getCoins());
+
+        // Недопустимые операции:
+        // CharacterCatalog<Integer> numbers;
+        // bosses.takeAll(enemies);
     }
 }

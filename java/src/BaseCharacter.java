@@ -104,6 +104,11 @@ public abstract class BaseCharacter {
         return "Персонаж №" + id + ": " + getBaseInfo();
     }
 
+    @Override
+    public String toString() {
+        return describe();
+    }
+
     public abstract String getRole();
     public abstract BaseCharacter cloneCharacter();
     public abstract void showInfo();
