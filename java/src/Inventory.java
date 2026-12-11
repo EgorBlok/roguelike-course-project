@@ -1,7 +1,12 @@
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
 public class Inventory {
     private static final int MAX_ITEMS = 5;
-    private final String[] items = new String[MAX_ITEMS];
-    private int itemsCount;
+    private final List<String> items;
     private Talisman talisman;
 
     public Inventory() {
@@ -12,19 +17,13 @@ public class Inventory {
         if (initialItemsCount < 0 || initialItemsCount > MAX_ITEMS) {
             throw new GameRuleException("Недопустимый размер инвентаря");
         }
-        itemsCount = initialItemsCount;
-        for (int i = 0; i < initialItemsCount; i++) {
-            items[i] = "Начальный предмет";
-        }
+        items = new ArrayList<>(Collections.nCopies(initialItemsCount, "Начальный предмет"));
     }
 
     public Inventory(Inventory other) {
-        this.itemsCount = other.itemsCount;
-        for (int i = 0; i < itemsCount; i++) {
-            this.items[i] = other.items[i];
-        }
+        items = new ArrayList<>(other.items);
         if (other.talisman != null) {
-            this.talisman = other.talisman.copy();
+            talisman = other.talisman.copy();
         }
     }
 
@@ -32,26 +31,17 @@ public class Inventory {
         if (itemName == null || itemName.isEmpty()) {
             throw new GameRuleException("Название предмета не может быть пустым");
         }
-        if (itemsCount >= MAX_ITEMS) {
+        if (items.size() >= MAX_ITEMS) {
             throw new GameRuleException("Инвентарь заполнен (5 предметов)");
         }
-        items[itemsCount] = itemName;
-        itemsCount++;
-        return true;
+        return items.add(itemName);
     }
 
     public boolean removeItem(String itemName) {
-        for (int i = 0; i < itemsCount; i++) {
-            if (items[i].equals(itemName)) {
-                for (int j = i; j < itemsCount - 1; j++) {
-                    items[j] = items[j + 1];
-                }
-                itemsCount--;
-                items[itemsCount] = null;
-                return true;
-            }
+        if (!items.remove(itemName)) {
+            throw new GameRuleException("Предмет отсутствует в инвентаре");
         }
-        throw new GameRuleException("Предмет отсутствует в инвентаре");
+        return true;
     }
 
     public boolean equipTalisman(Talisman talisman) {
@@ -63,7 +53,7 @@ public class Inventory {
     }
 
     public int getItemsCount() {
-        return itemsCount;
+        return items.size();
     }
 
     public String getTalisman() {
@@ -80,11 +70,10 @@ public class Inventory {
 
     @Override
     public String toString() {
-        StringBuilder result = new StringBuilder("Предметы: " + itemsCount + "/" + MAX_ITEMS);
-        for (int i = 0; i < itemsCount; i++) {
-            result.append("\n").append(i + 1).append(". ").append(items[i]);
-        }
-        result.append("\nТалисман: ").append(talisman == null ? "отсутствует" : getTalisman());
-        return result.toString();
+        String itemLines = IntStream.range(0, items.size())
+                .mapToObj(i -> "\n" + (i + 1) + ". " + items.get(i))
+                .collect(Collectors.joining());
+        return "Предметы: " + items.size() + "/" + MAX_ITEMS + itemLines
+                + "\nТалисман: " + (talisman == null ? "отсутствует" : getTalisman());
     }
 }
