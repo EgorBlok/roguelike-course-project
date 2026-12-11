@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <utility>
+#include <ostream>
 
 int BaseCharacter::NextId()
 {
@@ -108,4 +109,11 @@ std::string_view BaseCharacter::GetKind() const { return "Персонаж"; }
 std::string BaseCharacter::Describe() const
 {
     return "Персонаж №" + std::to_string(m_id) + ": " + GetBaseInfo();
+}
+
+std::ostream& operator<<(
+    std::ostream& out,
+    const BaseCharacter& character)
+{
+    return out << character.Describe();
 }
