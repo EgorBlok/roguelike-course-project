@@ -2,17 +2,16 @@
 
 #include "ITalisman.hpp"
 
-#include <array>
 #include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
 
 class Inventory
 {
 private:
     static constexpr int MAX_ITEMS = 5;
-    std::array<std::string, MAX_ITEMS> m_items{};
-    int m_itemsCount{ 0 };
+    std::vector<std::string> m_items{};
     std::unique_ptr<ITalisman> m_talisman{};
 
 public:
