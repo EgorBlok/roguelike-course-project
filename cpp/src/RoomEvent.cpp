@@ -1,28 +1,35 @@
 #include "RoomEvent.hpp"
+#include "AgilityTalisman.hpp"
+#include "AttackPotion.hpp"
+#include "BerserkerTalisman.hpp"
+#include "HealerTalisman.hpp"
+#include "HealingPotion.hpp"
 
-namespace
+#include <random>
+
+Loot CreateRandomLoot()
 {
-    template <typename... Handlers>
-    struct Overloaded : Handlers...
+    static std::mt19937 generator{ std::random_device{}() };
+    std::uniform_int_distribution<int> choice{ 1, 5 };
+
+    switch (choice(generator))
     {
-        using Handlers::operator()...;
-    };
+        case 1: return std::make_unique<HealingPotion>();
+        case 2: return std::make_unique<AttackPotion>();
+        case 3: return std::make_unique<HealerTalisman>();
+        case 4: return std::make_unique<BerserkerTalisman>();
+        default: return std::make_unique<AgilityTalisman>();
+    }
 }
 
-std::string DescribeEvent(const RoomEvent& event)
+Shop CreateShop()
 {
-    return std::visit(Overloaded{
-        [](const BattleEvent& battle)
-        {
-            return "Бой: " + battle.enemyName;
-        },
-        [](const LootEvent& loot)
-        {
-            return "Находка: " + loot.itemName;
-        },
-        [](const ShopEvent& shop)
-        {
-            return "Магазин: предложений " + std::to_string(shop.itemCount);
-        }
-    }, event);
+    Shop shop;
+    shop.AddOffer(std::make_unique<HealingPotion>(), Coins{ 5 });
+    shop.AddOffer(std::make_unique<HealingPotion>(), Coins{ 5 });
+    shop.AddOffer(std::make_unique<AttackPotion>(), Coins{ 10 });
+    shop.AddOffer(std::make_unique<HealerTalisman>(), Coins{ 15 });
+    shop.AddOffer(std::make_unique<BerserkerTalisman>(), Coins{ 15 });
+    shop.AddOffer(std::make_unique<AgilityTalisman>(), Coins{ 15 });
+    return shop;
 }

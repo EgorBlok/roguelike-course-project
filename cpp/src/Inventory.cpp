@@ -30,6 +30,36 @@ bool Inventory::HasSpace() const
     return GetItemsCount() < MAX_ITEMS;
 }
 
+bool Inventory::CanAccept(const Loot& loot, bool replace) const
+{
+    if (!GetItem(loot))
+    {
+        return false;
+    }
+    if (IsTalisman(loot))
+    {
+        return !m_talisman || replace;
+    }
+    return HasSpace();
+}
+
+bool Inventory::AcceptItem(Loot& loot, bool replace)
+{
+    if (!CanAccept(loot, replace))
+    {
+        return false;
+    }
+
+    // Передаём предмет только после проверки свободного места или замены.
+    if (IsTalisman(loot))
+    {
+        auto& talisman = std::get<std::unique_ptr<ITalisman>>(loot);
+        return EquipTalisman(std::move(talisman), replace);
+    }
+    auto& potion = std::get<std::unique_ptr<Consumable>>(loot);
+    return AddItem(std::move(potion));
+}
+
 bool Inventory::AddItem(std::unique_ptr<Consumable>&& item)
 {
     if (!item || !HasSpace())

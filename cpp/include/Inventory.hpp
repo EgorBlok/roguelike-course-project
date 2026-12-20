@@ -1,7 +1,6 @@
 #pragma once
 
-#include "Consumable.hpp"
-#include "ITalisman.hpp"
+#include "Loot.hpp"
 
 #include <memory>
 #include <vector>
@@ -21,6 +20,8 @@ public:
     Inventory& operator=(Inventory&& other) noexcept = default;
 
     bool HasSpace() const;
+    bool CanAccept(const Loot& loot, bool replace = false) const;
+    bool AcceptItem(Loot& loot, bool replace = false);
     bool AddItem(std::unique_ptr<Consumable>&& item);
     bool UseItem(int index, Hero& hero, bool inBattle);
     bool EquipTalisman(std::unique_ptr<ITalisman>&& talisman, bool replace = false);

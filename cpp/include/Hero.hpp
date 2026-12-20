@@ -23,6 +23,8 @@ public:
     void Heal(int amount);
     void OnVictory();
     void AddCoins(int amount);
+    bool CanAfford(Coins price) const;
+    bool SpendCoins(Coins price);
 
     int GetCoins() const;
     Inventory& GetInventory();

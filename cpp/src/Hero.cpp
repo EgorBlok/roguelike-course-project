@@ -76,6 +76,21 @@ void Hero::AddCoins(int amount)
     m_coins += Coins{ amount };
 }
 
+bool Hero::CanAfford(Coins price) const
+{
+    return m_coins >= price;
+}
+
+bool Hero::SpendCoins(Coins price)
+{
+    if (!CanAfford(price))
+    {
+        return false;
+    }
+    m_coins = Coins{ GetCoins() - price.GetAmount() };
+    return true;
+}
+
 int Hero::GetCoins() const
 {
     return m_coins.GetAmount();
