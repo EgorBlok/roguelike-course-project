@@ -1,16 +1,17 @@
 #pragma once
 
+#include "Item.hpp"
+
 #include <memory>
-#include <string_view>
 
 class Hero;
 
-class ITalisman
+class ITalisman : public Item
 {
 public:
-    virtual ~ITalisman() noexcept = default;
-    virtual std::string_view GetName() const = 0;
-    virtual int ModifyDamage(int damage, int roll) const = 0;
-    virtual void OnVictory(Hero& hero) const = 0;
+    // Каждый талисман переопределяет только свой эффект.
+    virtual int ModifyDamage(int damage, int) const { return damage; }
+    virtual bool TryDodge(int) const { return false; }
+    virtual void OnVictory(Hero&) const {}
     virtual std::unique_ptr<ITalisman> Clone() const = 0;
 };

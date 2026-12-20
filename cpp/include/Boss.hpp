@@ -9,6 +9,5 @@ public:
     ~Boss() noexcept override = default;
     int GetReward() const override;
     std::string_view GetRole() const override;
-    std::string Describe() const override;
     std::unique_ptr<BaseCharacter> Clone() const override;
 };

@@ -3,9 +3,9 @@
 
 std::string_view HealerTalisman::GetName() const { return "Лекарь"; }
 
-int HealerTalisman::ModifyDamage(int damage, int) const
+std::string HealerTalisman::GetDescription() const
 {
-    return damage;
+    return "восстанавливает до " + std::to_string(HEAL_AMOUNT) + " HP после победы";
 }
 
 void HealerTalisman::OnVictory(Hero& hero) const

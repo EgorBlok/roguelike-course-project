@@ -1,33 +1,32 @@
 #pragma once
 
-#include "ITalisman.hpp"
+#include "Loot.hpp"
 
 #include <memory>
-#include <string>
-#include <string_view>
 #include <vector>
 
 class Inventory
 {
 private:
     static constexpr int MAX_ITEMS = 5;
-    std::vector<std::string> m_items{};
+    std::vector<std::unique_ptr<Consumable>> m_items{};
     std::unique_ptr<ITalisman> m_talisman{};
 
 public:
-    explicit Inventory(int initialItemsCount = 0);
+    Inventory() = default;
     Inventory(const Inventory& other);
     Inventory& operator=(const Inventory& other);
-    Inventory(Inventory&& other) noexcept;
-    Inventory& operator=(Inventory&& other) noexcept;
-    ~Inventory() noexcept = default;
+    Inventory(Inventory&& other) noexcept = default;
+    Inventory& operator=(Inventory&& other) noexcept = default;
 
-    bool AddItem(std::string_view itemName);
-    bool RemoveItem(std::string_view itemName);
-    bool EquipTalisman(std::unique_ptr<ITalisman> talisman);
+    bool HasSpace() const;
+    bool CanAccept(const Loot& loot, bool replace = false) const;
+    bool AcceptItem(Loot& loot, bool replace = false);
+    bool AddItem(std::unique_ptr<Consumable>&& item);
+    bool UseItem(int index, Hero& hero, bool inBattle);
+    bool EquipTalisman(std::unique_ptr<ITalisman>&& talisman, bool replace = false);
 
     void ShowInfo() const;
     int GetItemsCount() const;
-    std::string_view GetTalisman() const;
     const ITalisman* GetActiveTalisman() const;
 };

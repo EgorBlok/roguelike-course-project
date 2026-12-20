@@ -12,6 +12,6 @@ public:
     ~BerserkerTalisman() noexcept override = default;
     std::string_view GetName() const override;
     int ModifyDamage(int damage, int roll) const override;
-    void OnVictory(Hero& hero) const override;
+    std::string GetDescription() const override;
     std::unique_ptr<ITalisman> Clone() const override;
 };

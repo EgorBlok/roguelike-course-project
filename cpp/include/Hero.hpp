@@ -1,30 +1,30 @@
 #pragma once
 
 #include "BaseCharacter.hpp"
-#include "Enemy.hpp"
-#include "Inventory.hpp"
 #include "Coins.hpp"
+#include "Inventory.hpp"
 
 class Hero final : public BaseCharacter
 {
 private:
     Coins m_coins{};
     Inventory m_inventory{};
-    std::weak_ptr<Enemy> m_enemy{};
+    int m_attackBonus{};
 
 public:
     Hero(std::string_view name, int maxHealth, int attack);
-    Hero(const Hero& other) = default;
-    ~Hero() noexcept override = default;
-    Hero& operator=(const Hero& other);
-    Hero(Hero&& other) = delete;
-    Hero& operator=(Hero&& other) = delete;
 
+    int GetAttack() const override;
+    int CalculateAttack(int roll) const override;
+    bool TryDodge(int roll) const override;
+    void BoostAttack(int amount);
+    void ResetAttackBonus();
+    bool UseItem(int index, bool inBattle);
     void Heal(int amount);
-    void AttackEnemy();
-    void AttackEnemy(int roll);
-    void SetEnemy(const std::shared_ptr<Enemy>& enemy);
+    void OnVictory();
     void AddCoins(int amount);
+    bool CanAfford(Coins price) const;
+    bool SpendCoins(Coins price);
 
     int GetCoins() const;
     Inventory& GetInventory();
@@ -32,5 +32,4 @@ public:
     std::string_view GetRole() const override;
     std::string Describe() const override;
     std::unique_ptr<BaseCharacter> Clone() const override;
-    void ShowInfo() const override;
 };
