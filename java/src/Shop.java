@@ -1,57 +1,43 @@
+import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedList;
 import java.util.List;
-import java.util.TreeMap;
-import java.util.function.Function;
 
-public class Shop {
-    private final TreeMap<String, Coins> prices = new TreeMap<>();
-    private final LinkedList<String> offers = new LinkedList<>();
-    private Function<Coins, Coins> priceRule = price -> price;
+public final class Shop {
+    private final List<ShopOffer> offers = new ArrayList<>();
 
-    public void addOffer(String name, Coins price) {
-        if (name == null || name.isEmpty()) {
-            throw new GameRuleException("Название предложения не может быть пустым");
-        }
-        if (price == null) {
-            throw new GameRuleException("Цена товара не задана");
-        }
-        Coins oldPrice = prices.get(name);
-        if (oldPrice != null && !oldPrice.equals(price)) {
-            throw new GameRuleException("Для товара уже задана другая цена");
-        }
-        prices.putIfAbsent(name, price);
-        offers.add(name);
+    public static Shop createDefault() {
+        Shop shop = new Shop();
+        shop.addOffer(new HealingPotion(), new Coins(5));
+        shop.addOffer(new HealingPotion(), new Coins(5));
+        shop.addOffer(new AttackPotion(), new Coins(10));
+        shop.addOffer(new HealerTalisman(), new Coins(15));
+        shop.addOffer(new BerserkerTalisman(), new Coins(15));
+        shop.addOffer(new AgilityTalisman(), new Coins(15));
+        return shop;
     }
 
-    public boolean removeOffer(String name) {
-        return offers.remove(name);
+    public void addOffer(Item item, Coins price) {
+        offers.add(new ShopOffer(item, price));
     }
 
-    public Coins getPrice(String name) {
-        Coins price = prices.get(name);
-        if (price == null) {
-            throw new GameRuleException("Цена товара не найдена");
-        }
-        return priceRule.apply(price);
-    }
-
-    public boolean hasAffordableOffer(Coins budget) {
-        return offers.stream().anyMatch(name -> this.getPrice(name).compareTo(budget) <= 0);
-    }
-
-    public void setPriceRule(Function<Coins, Coins> rule) {
-        if (rule == null) {
-            throw new GameRuleException("Правило расчёта цены не задано");
-        }
-        priceRule = rule;
-    }
-
-    public List<String> getOffers() {
+    public List<ShopOffer> getOffers() {
         return Collections.unmodifiableList(offers);
     }
 
-    public void showPrices() {
-        prices.forEach((name, price) -> System.out.println(name + ": " + this.getPrice(name)));
+    public boolean buy(int index, Hero hero, boolean replace) {
+        if (index < 0 || index >= offers.size()) {
+            return false;
+        }
+        ShopOffer offer = offers.get(index);
+        if (!offer.canPurchase(hero, replace)) {
+            return false;
+        }
+
+        if (!hero.getInventory().acceptItem(offer.item(), replace)) {
+            return false;
+        }
+        hero.spendCoins(offer.price());
+        offers.remove(index);
+        return true;
     }
 }

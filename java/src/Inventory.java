@@ -22,6 +22,23 @@ public final class Inventory {
         return items.size() < MAX_ITEMS;
     }
 
+    public boolean canAccept(Item item, boolean replace) {
+        if (item instanceof Talisman) {
+            return talisman == null || replace;
+        }
+        return item instanceof Consumable && hasSpace();
+    }
+
+    public boolean acceptItem(Item item, boolean replace) {
+        if (item instanceof Talisman newTalisman) {
+            return equipTalisman(newTalisman, replace);
+        }
+        if (item instanceof Consumable potion) {
+            return addItem(potion);
+        }
+        return false;
+    }
+
     public boolean addItem(Consumable item) {
         if (item == null || !hasSpace()) {
             return false;

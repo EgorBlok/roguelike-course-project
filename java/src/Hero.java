@@ -72,6 +72,17 @@ public final class Hero extends BaseCharacter {
         coins = coins.plus(new Coins(amount));
     }
 
+    public boolean canAfford(Coins price) {
+        return coins.compareTo(price) >= 0;
+    }
+
+    public void spendCoins(Coins price) {
+        if (!canAfford(price)) {
+            throw new GameRuleException("Недостаточно монет");
+        }
+        coins = new Coins(getCoins() - price.getAmount());
+    }
+
     public int getCoins() {
         return coins.getAmount();
     }
