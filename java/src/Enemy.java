@@ -40,7 +40,7 @@ public class Enemy extends BaseCharacter implements Rewardable {
 
     @Override
     public String describe() {
-        return super.describe() + ", " + ability.describe();
+        return super.describe() + "  |  " + ability.describe();
     }
 
     @Override

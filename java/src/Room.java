@@ -81,12 +81,13 @@ public final class Room {
         return shop != null && shop.buy(index, hero, replace);
     }
 
-    public String describe() {
+    public String getTitle() {
         return switch (event) {
-            case RoomEvent.BattleEvent battle -> battle.enemy().describe() + (canLeave() ? " (пройдена)" : "");
-            case RoomEvent.LootEvent loot -> "Случайная находка";
-            case RoomEvent.ShopEvent trade -> "Магазин";
-            case RoomEvent.EmptyEvent empty -> "Пустая комната";
+            case RoomEvent.BattleEvent battle when !battle.enemy().isAlive() -> "КОМНАТА ПРОЙДЕНА";
+            case RoomEvent.BattleEvent battle -> isBoss() ? "БОСС" : "БОЙ";
+            case RoomEvent.LootEvent loot -> "НАХОДКА";
+            case RoomEvent.ShopEvent trade -> "МАГАЗИН";
+            case RoomEvent.EmptyEvent empty -> "КОМНАТА ПРОЙДЕНА";
         };
     }
 }

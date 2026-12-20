@@ -30,9 +30,9 @@ public final class Battle {
 
         int damage = attacker.calculateAttack(rollPercent());
         target.takeDamage(damage);
-        System.out.print(attacker.getName() + " наносит " + damage + " урона.");
+        System.out.print(attacker.getName() + " наносит " + ConsoleColor.RED.paint(damage + " урона."));
         if (damage > attacker.getAttack()) {
-            System.out.print(" Критический удар!");
+            System.out.print(ConsoleColor.RED.paint(" Критический удар!"));
         }
         System.out.println();
     }
@@ -52,12 +52,14 @@ public final class Battle {
         finish(State.VICTORY);
         int reward = enemy.getReward();
         hero.addCoins(reward);
-        System.out.println("Победа! Награда: " + reward + " монет.");
+        System.out.println(ConsoleColor.GREEN.paint("Победа! ")
+                + ConsoleColor.YELLOW.paint("Награда: " + reward + " монет."));
 
         int oldHealth = hero.getHealth();
         hero.onVictory();
         if (hero.getHealth() > oldHealth) {
-            System.out.println("Талисман восстановил " + (hero.getHealth() - oldHealth) + " HP.");
+            System.out.println(ConsoleColor.GREEN.paint(
+                    "Талисман восстановил " + (hero.getHealth() - oldHealth) + " HP."));
         }
     }
 
@@ -88,7 +90,8 @@ public final class Battle {
         }
 
         if (hero.getHealth() > oldHealth) {
-            System.out.println("Восстановлено " + (hero.getHealth() - oldHealth) + " HP.");
+            System.out.println(ConsoleColor.GREEN.paint(
+                    "Восстановлено " + (hero.getHealth() - oldHealth) + " HP."));
         }
         if (hero.getAttack() > oldAttack) {
             System.out.println("Атака до конца боя: " + hero.getAttack() + ".");
@@ -101,7 +104,6 @@ public final class Battle {
         strike(enemy, hero);
         if (!hero.isAlive()) {
             finish(State.DEFEAT);
-            System.out.println("Поражение! Герой погиб.");
         }
     }
 

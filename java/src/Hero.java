@@ -97,11 +97,6 @@ public final class Hero extends BaseCharacter {
     }
 
     @Override
-    public String describe() {
-        return super.describe() + ", монеты: " + getCoins();
-    }
-
-    @Override
     public Hero cloneCharacter() {
         return new Hero(this);
     }

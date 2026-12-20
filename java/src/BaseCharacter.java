@@ -1,6 +1,4 @@
 public abstract class BaseCharacter {
-    private static int createdCount = 0;
-    private final int id;
     private final String name;
     private final int maxHealth;
     private int health;
@@ -10,7 +8,6 @@ public abstract class BaseCharacter {
         if (maxHealth <= 0 || attack <= 0) {
             throw new GameRuleException("Здоровье и атака должны быть положительными");
         }
-        this.id = ++createdCount;
         this.name = name == null || name.isEmpty() ? "Без имени" : name;
         this.maxHealth = maxHealth;
         this.health = maxHealth;
@@ -66,16 +63,11 @@ public abstract class BaseCharacter {
         return attack;
     }
 
-    public int getId() {
-        return id;
-    }
-
     public abstract String getRole();
     public abstract BaseCharacter cloneCharacter();
 
     public String describe() {
-        return getRole() + ": " + name + ", HP: " + health + "/" + maxHealth
-                + ", атака: " + getAttack();
+        return getRole() + ": " + name;
     }
 
     @Override
