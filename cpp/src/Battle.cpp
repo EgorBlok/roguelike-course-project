@@ -1,70 +1,86 @@
 #include "Battle.hpp"
 #include "GameRuleException.hpp"
-#include "IRewardable.hpp"
 
 #include <iostream>
-#include <utility>
+#include <random>
 
 namespace
 {
-    void GiveReward(Hero& hero, const IRewardable& defeated)
+    int RollPercent()
     {
-        const int reward = defeated.GetReward();
-        hero.AddCoins(reward);
-        std::cout << "Награда: " << reward << " монет\n";
+        static std::mt19937 generator{ std::random_device{}() };
+        std::uniform_int_distribution<int> distribution{ 1, 100 };
+        return distribution(generator);
     }
 }
 
-Battle::Battle(Hero& hero, std::shared_ptr<Enemy> enemy)
+Battle::Battle(Hero& hero, Enemy& enemy)
     : m_hero{ hero }
-    , m_enemy{ std::move(enemy) }
+    , m_enemy{ enemy }
 {
-    if (!m_hero.IsAlive() || !m_enemy || !m_enemy->IsAlive())
+    if (!m_hero.IsAlive() || !m_enemy.IsAlive())
     {
         throw GameRuleException{ "Для начала боя нужны два живых участника" };
     }
 }
 
-void Battle::CompleteVictory()
+void Battle::Strike(const BaseCharacter& attacker, BaseCharacter& target)
 {
-    m_finished = true;
-    std::cout << m_enemy->GetName() << " побеждён!\n";
-    GiveReward(m_hero, *m_enemy);
-    if (const auto* talisman = m_hero.GetInventory().GetActiveTalisman())
+    if (target.TryDodge(RollPercent()))
     {
-        const int oldHealth = m_hero.GetHealth();
-        talisman->OnVictory(m_hero);
-        if (m_hero.GetHealth() > oldHealth)
-        {
-            std::cout << "Талисман восстановил " << m_hero.GetHealth() - oldHealth
-                      << " HP\n";
-        }
-    }
-}
-
-void Battle::PlayRound()
-{
-    if (m_finished || !m_hero.IsAlive() || !m_enemy->IsAlive())
-    {
-        throw GameRuleException{ "Нельзя продолжить завершённый бой" };
-    }
-    m_hero.SetEnemy(m_enemy);
-    m_hero.AttackEnemy();
-    if (!m_enemy->IsAlive())
-    {
-        CompleteVictory();
+        std::cout << target.GetName() << " уклоняется от атаки!\n";
         return;
     }
 
-    const int damage = m_enemy->Attack();
-    m_hero.TakeDamage(damage);
-    std::cout << m_enemy->GetName() << " атакует: " << damage
-              << " урона, HP героя: " << m_hero.GetHealth() << '\n';
-    if (!m_hero.IsAlive())
+    const int damage = attacker.CalculateAttack(RollPercent());
+    target.TakeDamage(damage);
+    std::cout << attacker.GetName() << " наносит " << damage << " урона.";
+    if (damage > attacker.GetAttack())
     {
-        m_finished = true;
-        std::cout << "Герой побеждён. Поражение!\n";
+        std::cout << " Критический удар!";
+    }
+    std::cout << '\n';
+}
+
+void Battle::CompleteVictory()
+{
+    m_state = BattleState::eVictory;
+    const int reward = m_enemy.GetReward();
+    m_hero.AddCoins(reward);
+    std::cout << "Победа! Награда: " << reward << " монет.\n";
+
+    const int oldHealth = m_hero.GetHealth();
+    m_hero.OnVictory();
+    if (m_hero.GetHealth() > oldHealth)
+    {
+        std::cout << "Талисман восстановил " << m_hero.GetHealth() - oldHealth << " HP.\n";
     }
 }
 
-bool Battle::IsFinished() const { return m_finished; }
+BattleState Battle::PerformTurn()
+{
+    if (!IsActive())
+    {
+        throw GameRuleException{ "Нельзя продолжить завершённый бой" };
+    }
+
+    Strike(m_hero, m_enemy);
+    if (!m_enemy.IsAlive())
+    {
+        CompleteVictory();
+        return m_state;
+    }
+
+    Strike(m_enemy, m_hero);
+    if (!m_hero.IsAlive())
+    {
+        m_state = BattleState::eDefeat;
+        std::cout << "Поражение! Герой погиб.\n";
+    }
+    return m_state;
+}
+
+bool Battle::IsActive() const
+{
+    return m_state == BattleState::eActive;
+}

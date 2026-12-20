@@ -1,39 +1,35 @@
 #include "Enemy.hpp"
-#include "GameRuleException.hpp"
 
 #include <iostream>
 
-Enemy::Enemy()
-    : Enemy{ "Безымянный противник", 30, 5 }
-{}
-
-Enemy::Enemy(std::string_view name, int maxHealth, int attack)
+Enemy::Enemy(std::string_view name, int maxHealth, int attack, EnemyAbility ability)
     : BaseCharacter{ name, maxHealth, attack }
+    , m_ability{ ability }
 {}
 
-int Enemy::Attack() const
+int Enemy::CalculateAttack(int roll) const
 {
-    if (!IsAlive())
-    {
-        throw GameRuleException{ "Побеждённый враг не может атаковать" };
-    }
-    return GetAttack();
+    return m_ability.ModifyDamage(GetAttack(), roll);
 }
 
-Enemy Enemy::ShallowCopy() const
+bool Enemy::TryDodge(int roll) const
 {
-    Enemy copy{ *this };
-    copy.ShareHealthWith(*this);
-    return copy;
+    return m_ability.TryDodge(roll);
 }
 
-int Enemy::GetReward() const { return 10; }
-std::string_view Enemy::GetKind() const { return "Враг"; }
-std::string_view Enemy::GetRole() const { return "Противник"; }
+int Enemy::GetReward() const
+{
+    return 10;
+}
+
+std::string_view Enemy::GetRole() const
+{
+    return "Противник";
+}
 
 std::string Enemy::Describe() const
 {
-    return "Враг: " + GetBaseInfo();
+    return std::string{ GetRole() } + ": " + GetBaseInfo() + ", " + m_ability.Describe();
 }
 
 std::unique_ptr<BaseCharacter> Enemy::Clone() const

@@ -1,22 +1,30 @@
 #pragma once
 
+#include "Enemy.hpp"
 #include "Hero.hpp"
+
+enum class BattleState
+{
+    eActive,
+    eVictory,
+    eDefeat
+};
 
 class Battle
 {
 private:
     Hero& m_hero;
-    std::shared_ptr<Enemy> m_enemy;
-    bool m_finished{ false };
+    Enemy& m_enemy;
+    BattleState m_state{ BattleState::eActive };
 
+    void Strike(const BaseCharacter& attacker, BaseCharacter& target);
     void CompleteVictory();
 
 public:
-    Battle(Hero& hero, std::shared_ptr<Enemy> enemy);
-    ~Battle() noexcept = default;
+    Battle(Hero& hero, Enemy& enemy);
     Battle(const Battle&) = delete;
     Battle& operator=(const Battle&) = delete;
 
-    void PlayRound();
-    bool IsFinished() const;
+    BattleState PerformTurn();
+    bool IsActive() const;
 };
