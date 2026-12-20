@@ -2,7 +2,7 @@ import java.util.Random;
 
 public final class Battle {
     public enum State {
-        ACTIVE, VICTORY, DEFEAT
+        ACTIVE, VICTORY, DEFEAT, CANCELLED
     }
 
     private static final Random RANDOM = new Random();
@@ -37,8 +37,19 @@ public final class Battle {
         System.out.println();
     }
 
+    private void finish(State result) {
+        state = result;
+        hero.resetAttackBonus();
+    }
+
+    public void cancel() {
+        if (isActive()) {
+            finish(State.CANCELLED);
+        }
+    }
+
     private void completeVictory() {
-        state = State.VICTORY;
+        finish(State.VICTORY);
         int reward = enemy.getReward();
         hero.addCoins(reward);
         System.out.println("Победа! Награда: " + reward + " монет.");
@@ -61,12 +72,37 @@ public final class Battle {
             return state;
         }
 
+        enemyTurn();
+        return state;
+    }
+
+    public boolean useItem(int index) {
+        if (!isActive()) {
+            return false;
+        }
+
+        int oldHealth = hero.getHealth();
+        int oldAttack = hero.getAttack();
+        if (!hero.useItem(index, true)) {
+            return false;
+        }
+
+        if (hero.getHealth() > oldHealth) {
+            System.out.println("Восстановлено " + (hero.getHealth() - oldHealth) + " HP.");
+        }
+        if (hero.getAttack() > oldAttack) {
+            System.out.println("Атака до конца боя: " + hero.getAttack() + ".");
+        }
+        enemyTurn();
+        return true;
+    }
+
+    private void enemyTurn() {
         strike(enemy, hero);
         if (!hero.isAlive()) {
-            state = State.DEFEAT;
+            finish(State.DEFEAT);
             System.out.println("Поражение! Герой погиб.");
         }
-        return state;
     }
 
     public boolean isActive() {

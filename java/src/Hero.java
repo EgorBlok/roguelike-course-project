@@ -1,6 +1,7 @@
 public final class Hero extends BaseCharacter {
     private Coins coins = new Coins();
     private final Inventory inventory;
+    private int attackBonus;
 
     public Hero(String name, int maxHealth, int attack) {
         super(name == null || name.isEmpty() ? "Безымянный герой" : name,
@@ -11,7 +12,13 @@ public final class Hero extends BaseCharacter {
     public Hero(Hero other) {
         super(other);
         this.coins = other.coins;
+        this.attackBonus = other.attackBonus;
         this.inventory = new Inventory(other.inventory);
+    }
+
+    @Override
+    public int getAttack() {
+        return super.getAttack() + attackBonus;
     }
 
     @Override
@@ -21,6 +28,27 @@ public final class Hero extends BaseCharacter {
             return talisman.modifyDamage(getAttack(), roll);
         }
         return getAttack();
+    }
+
+    @Override
+    public boolean tryDodge(int roll) {
+        Talisman talisman = inventory.getActiveTalisman();
+        return talisman != null && talisman.tryDodge(roll);
+    }
+
+    public void boostAttack(int amount) {
+        if (amount <= 0 || amount > Integer.MAX_VALUE - getAttack()) {
+            throw new GameRuleException("Недопустимый бонус к атаке");
+        }
+        attackBonus += amount;
+    }
+
+    public void resetAttackBonus() {
+        attackBonus = 0;
+    }
+
+    public boolean useItem(int index, boolean inBattle) {
+        return inventory.useItem(index, this, inBattle);
     }
 
     public void heal(int amount) {

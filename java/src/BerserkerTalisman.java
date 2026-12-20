@@ -19,8 +19,8 @@ public final class BerserkerTalisman implements Talisman {
     }
 
     @Override
-    public void onVictory(Hero hero) {
-        // У Берсерка нет эффекта после победы.
+    public String getDescription() {
+        return "шанс двойного урона " + CRIT_CHANCE + "%";
     }
 
     @Override
