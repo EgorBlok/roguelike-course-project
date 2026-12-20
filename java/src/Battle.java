@@ -1,7 +1,14 @@
-public class Battle {
+import java.util.Random;
+
+public final class Battle {
+    public enum State {
+        ACTIVE, VICTORY, DEFEAT
+    }
+
+    private static final Random RANDOM = new Random();
     private final Hero hero;
     private final Enemy enemy;
-    private boolean finished;
+    private State state = State.ACTIVE;
 
     public Battle(Hero hero, Enemy enemy) {
         if (hero == null || enemy == null || !hero.isAlive() || !enemy.isAlive()) {
@@ -11,48 +18,58 @@ public class Battle {
         this.enemy = enemy;
     }
 
-    // Выдача награды через интерфейс, независимо от вида противника.
-    private static void giveReward(Hero hero, Rewardable defeated) {
-        int reward = defeated.getReward();
-        hero.addCoins(reward);
-        System.out.println("Награда: " + reward + " монет");
+    private static int rollPercent() {
+        return RANDOM.nextInt(100) + 1;
+    }
+
+    private void strike(BaseCharacter attacker, BaseCharacter target) {
+        if (target.tryDodge(rollPercent())) {
+            System.out.println(target.getName() + " уклоняется от атаки!");
+            return;
+        }
+
+        int damage = attacker.calculateAttack(rollPercent());
+        target.takeDamage(damage);
+        System.out.print(attacker.getName() + " наносит " + damage + " урона.");
+        if (damage > attacker.getAttack()) {
+            System.out.print(" Критический удар!");
+        }
+        System.out.println();
     }
 
     private void completeVictory() {
-        finished = true;
-        System.out.println(enemy.getName() + " побеждён!");
-        giveReward(hero, enemy);
-        Talisman talisman = hero.getInventory().getActiveTalisman();
-        if (talisman != null) {
-            int oldHealth = hero.getHealth();
-            talisman.onVictory(hero);
-            if (hero.getHealth() > oldHealth) {
-                System.out.println("Талисман восстановил " + (hero.getHealth() - oldHealth) + " HP");
-            }
+        state = State.VICTORY;
+        int reward = enemy.getReward();
+        hero.addCoins(reward);
+        System.out.println("Победа! Награда: " + reward + " монет.");
+
+        int oldHealth = hero.getHealth();
+        hero.onVictory();
+        if (hero.getHealth() > oldHealth) {
+            System.out.println("Талисман восстановил " + (hero.getHealth() - oldHealth) + " HP.");
         }
     }
 
-    public void playRound() {
-        if (finished || !hero.isAlive() || !enemy.isAlive()) {
+    public State performTurn() {
+        if (!isActive()) {
             throw new GameRuleException("Нельзя продолжить завершённый бой");
         }
-        hero.setEnemy(enemy);
-        hero.attackEnemy();
+
+        strike(hero, enemy);
         if (!enemy.isAlive()) {
             completeVictory();
-            return;
+            return state;
         }
-        int damage = enemy.attack();
-        hero.takeDamage(damage);
-        System.out.println(enemy.getName() + " атакует: " + damage
-                + " урона, HP героя: " + hero.getHealth());
+
+        strike(enemy, hero);
         if (!hero.isAlive()) {
-            finished = true;
-            System.out.println("Герой побеждён. Поражение!");
+            state = State.DEFEAT;
+            System.out.println("Поражение! Герой погиб.");
         }
+        return state;
     }
 
-    public boolean isFinished() {
-        return finished;
+    public boolean isActive() {
+        return state == State.ACTIVE;
     }
 }
