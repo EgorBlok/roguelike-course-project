@@ -62,7 +62,7 @@ bool BaseCharacter::TryDodge(int) const
 std::string BaseCharacter::GetBaseInfo() const
 {
     return m_name + ", HP: " + std::to_string(m_health) + "/" + std::to_string(m_maxHealth)
-        + ", атака: " + std::to_string(m_attack);
+        + ", атака: " + std::to_string(GetAttack());
 }
 
 bool BaseCharacter::IsAlive() const { return m_health > 0; }

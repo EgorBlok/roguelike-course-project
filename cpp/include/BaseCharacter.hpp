@@ -35,7 +35,7 @@ public:
     std::string_view GetName() const;
     int GetHealth() const;
     int GetMaxHealth() const;
-    int GetAttack() const;
+    virtual int GetAttack() const;
     int GetId() const;
     static int GetCreatedCount();
 

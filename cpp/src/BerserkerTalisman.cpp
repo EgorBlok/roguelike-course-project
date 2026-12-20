@@ -17,9 +17,9 @@ int BerserkerTalisman::ModifyDamage(int damage, int roll) const
     return damage * CRIT_MULTIPLIER;
 }
 
-void BerserkerTalisman::OnVictory(Hero&) const
+std::string BerserkerTalisman::GetDescription() const
 {
-    // У Берсерка нет эффекта после победы.
+    return "шанс двойного урона " + std::to_string(CRIT_CHANCE) + "%";
 }
 
 std::unique_ptr<ITalisman> BerserkerTalisman::Clone() const

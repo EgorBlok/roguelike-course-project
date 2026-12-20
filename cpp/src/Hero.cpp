@@ -2,11 +2,17 @@
 #include "GameRuleException.hpp"
 
 #include <iostream>
+#include <limits>
 
 Hero::Hero(std::string_view name, int maxHealth, int attack)
     : BaseCharacter{ name.empty() ? std::string_view{ "Безымянный герой" } : name,
                      maxHealth, attack }
 {}
+
+int Hero::GetAttack() const
+{
+    return BaseCharacter::GetAttack() + m_attackBonus;
+}
 
 int Hero::CalculateAttack(int roll) const
 {
@@ -16,6 +22,31 @@ int Hero::CalculateAttack(int roll) const
         return talisman->ModifyDamage(GetAttack(), roll);
     }
     return GetAttack();
+}
+
+bool Hero::TryDodge(int roll) const
+{
+    const auto* talisman = m_inventory.GetActiveTalisman();
+    return talisman && talisman->TryDodge(roll);
+}
+
+void Hero::BoostAttack(int amount)
+{
+    if (amount <= 0 || amount > std::numeric_limits<int>::max() - GetAttack())
+    {
+        throw GameRuleException{ "Недопустимый бонус к атаке" };
+    }
+    m_attackBonus += amount;
+}
+
+void Hero::ResetAttackBonus()
+{
+    m_attackBonus = 0;
+}
+
+bool Hero::UseItem(int index, bool inBattle)
+{
+    return m_inventory.UseItem(index, *this, inBattle);
 }
 
 void Hero::Heal(int amount)

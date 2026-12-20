@@ -24,6 +24,15 @@ Battle::Battle(Hero& hero, Enemy& enemy)
     }
 }
 
+Battle::~Battle()
+{
+    // Игрок может выйти до завершения боя.
+    if (IsActive())
+    {
+        m_hero.ResetAttackBonus();
+    }
+}
+
 void Battle::Strike(const BaseCharacter& attacker, BaseCharacter& target)
 {
     if (target.TryDodge(RollPercent()))
@@ -45,6 +54,7 @@ void Battle::Strike(const BaseCharacter& attacker, BaseCharacter& target)
 void Battle::CompleteVictory()
 {
     m_state = BattleState::eVictory;
+    m_hero.ResetAttackBonus();
     const int reward = m_enemy.GetReward();
     m_hero.AddCoins(reward);
     std::cout << "Победа! Награда: " << reward << " монет.\n";
@@ -71,13 +81,45 @@ BattleState Battle::PerformTurn()
         return m_state;
     }
 
+    EnemyTurn();
+    return m_state;
+}
+
+bool Battle::UseItem(int index)
+{
+    if (!IsActive())
+    {
+        return false;
+    }
+
+    const int oldHealth = m_hero.GetHealth();
+    const int oldAttack = m_hero.GetAttack();
+    if (!m_hero.UseItem(index, true))
+    {
+        return false;
+    }
+
+    if (m_hero.GetHealth() > oldHealth)
+    {
+        std::cout << "Восстановлено " << m_hero.GetHealth() - oldHealth << " HP.\n";
+    }
+    if (m_hero.GetAttack() > oldAttack)
+    {
+        std::cout << "Атака до конца боя: " << m_hero.GetAttack() << ".\n";
+    }
+    EnemyTurn();
+    return true;
+}
+
+void Battle::EnemyTurn()
+{
     Strike(m_enemy, m_hero);
     if (!m_hero.IsAlive())
     {
         m_state = BattleState::eDefeat;
+        m_hero.ResetAttackBonus();
         std::cout << "Поражение! Герой погиб.\n";
     }
-    return m_state;
 }
 
 bool Battle::IsActive() const

@@ -1,23 +1,19 @@
 #include "Inventory.hpp"
-#include "GameRuleException.hpp"
 
-#include <algorithm>
 #include <iostream>
 #include <utility>
 
-Inventory::Inventory(int initialItemsCount)
-{
-    if (initialItemsCount < 0 || initialItemsCount > MAX_ITEMS)
-    {
-        throw GameRuleException{ "Недопустимый размер инвентаря" };
-    }
-    m_items.assign(initialItemsCount, "Начальный предмет");
-}
-
 Inventory::Inventory(const Inventory& other)
-    : m_items{ other.m_items }
-    , m_talisman{ other.m_talisman ? other.m_talisman->Clone() : nullptr }
-{}
+{
+    for (const auto& item : other.m_items)
+    {
+        m_items.push_back(item->Clone());
+    }
+    if (other.m_talisman)
+    {
+        m_talisman = other.m_talisman->Clone();
+    }
+}
 
 Inventory& Inventory::operator=(const Inventory& other)
 {
@@ -29,54 +25,42 @@ Inventory& Inventory::operator=(const Inventory& other)
     return *this;
 }
 
-Inventory::Inventory(Inventory&& other) noexcept
-    : m_items{ std::move(other.m_items) }
-    , m_talisman{ std::move(other.m_talisman) }
+bool Inventory::HasSpace() const
 {
-    other.m_items.clear();
+    return GetItemsCount() < MAX_ITEMS;
 }
 
-Inventory& Inventory::operator=(Inventory&& other) noexcept
+bool Inventory::AddItem(std::unique_ptr<Consumable>&& item)
 {
-    if (this != &other)
+    if (!item || !HasSpace())
     {
-        m_items = std::move(other.m_items);
-        m_talisman = std::move(other.m_talisman);
-        other.m_items.clear();
+        return false;
     }
-    return *this;
-}
-
-bool Inventory::AddItem(std::string_view itemName)
-{
-    if (itemName.empty())
-    {
-        throw GameRuleException{ "Название предмета не может быть пустым" };
-    }
-    if (m_items.size() >= MAX_ITEMS)
-    {
-        throw GameRuleException{ "Инвентарь заполнен (5 предметов)" };
-    }
-    m_items.emplace_back(itemName);
+    m_items.push_back(std::move(item));
     return true;
 }
 
-bool Inventory::RemoveItem(std::string_view itemName)
+bool Inventory::UseItem(int index, Hero& hero, bool inBattle)
 {
-    const auto found = std::ranges::find(m_items, itemName);
-    if (found == m_items.end())
+    if (index < 0 || index >= GetItemsCount())
     {
-        throw GameRuleException{ "Предмет отсутствует в инвентаре" };
+        return false;
     }
-    m_items.erase(found);
+
+    // Не тратим зелье, если его эффект нельзя применить.
+    if (!m_items[index]->Apply(hero, inBattle))
+    {
+        return false;
+    }
+    m_items.erase(m_items.begin() + index);
     return true;
 }
 
-bool Inventory::EquipTalisman(std::unique_ptr<ITalisman> talisman)
+bool Inventory::EquipTalisman(std::unique_ptr<ITalisman>&& talisman, bool replace)
 {
-    if (!talisman)
+    if (!talisman || (m_talisman && !replace))
     {
-        throw GameRuleException{ "Нельзя экипировать пустой талисман" };
+        return false;
     }
     m_talisman = std::move(talisman);
     return true;
@@ -84,23 +68,26 @@ bool Inventory::EquipTalisman(std::unique_ptr<ITalisman> talisman)
 
 void Inventory::ShowInfo() const
 {
-    std::cout << "Предметы: " << m_items.size() << '/' << MAX_ITEMS << '\n';
-    int index = 0;
-    std::ranges::for_each(m_items, [&index](const auto& item)
+    std::cout << "Предметы: " << GetItemsCount() << '/' << MAX_ITEMS << '\n';
+    for (int i = 0; i < GetItemsCount(); ++i)
     {
-        std::cout << ++index << ". " << item << '\n';
-    });
-    std::cout << "Талисман: " << (m_talisman ? GetTalisman() : "отсутствует") << '\n';
+        std::cout << '[' << i + 1 << "] " << *m_items[i] << '\n';
+    }
+
+    std::cout << "Талисман: ";
+    if (m_talisman)
+    {
+        std::cout << *m_talisman << '\n';
+    }
+    else
+    {
+        std::cout << "отсутствует\n";
+    }
 }
 
 int Inventory::GetItemsCount() const
 {
     return static_cast<int>(m_items.size());
-}
-
-std::string_view Inventory::GetTalisman() const
-{
-    return m_talisman ? m_talisman->GetName() : std::string_view{};
 }
 
 const ITalisman* Inventory::GetActiveTalisman() const

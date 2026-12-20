@@ -10,7 +10,7 @@ private:
 public:
     ~HealerTalisman() noexcept override = default;
     std::string_view GetName() const override;
-    int ModifyDamage(int damage, int roll) const override;
+    std::string GetDescription() const override;
     void OnVictory(Hero& hero) const override;
     std::unique_ptr<ITalisman> Clone() const override;
 };

@@ -9,11 +9,17 @@ class Hero final : public BaseCharacter
 private:
     Coins m_coins{};
     Inventory m_inventory{};
+    int m_attackBonus{};
 
 public:
     Hero(std::string_view name, int maxHealth, int attack);
 
+    int GetAttack() const override;
     int CalculateAttack(int roll) const override;
+    bool TryDodge(int roll) const override;
+    void BoostAttack(int amount);
+    void ResetAttackBonus();
+    bool UseItem(int index, bool inBattle);
     void Heal(int amount);
     void OnVictory();
     void AddCoins(int amount);

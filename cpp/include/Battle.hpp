@@ -19,12 +19,15 @@ private:
 
     void Strike(const BaseCharacter& attacker, BaseCharacter& target);
     void CompleteVictory();
+    void EnemyTurn();
 
 public:
     Battle(Hero& hero, Enemy& enemy);
+    ~Battle();
     Battle(const Battle&) = delete;
     Battle& operator=(const Battle&) = delete;
 
     BattleState PerformTurn();
+    bool UseItem(int index);
     bool IsActive() const;
 };
