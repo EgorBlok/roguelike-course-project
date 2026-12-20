@@ -1,7 +1,6 @@
 #include "Hero.hpp"
 #include "GameRuleException.hpp"
 
-#include <iostream>
 #include <limits>
 
 Hero::Hero(std::string_view name, int maxHealth, int attack)
@@ -113,16 +112,10 @@ std::string_view Hero::GetRole() const
 
 std::string Hero::Describe() const
 {
-    return "Герой: " + GetBaseInfo() + ", монеты: " + std::to_string(GetCoins());
+    return std::string{ GetRole() } + ": " + std::string{ GetName() };
 }
 
 std::unique_ptr<BaseCharacter> Hero::Clone() const
 {
     return std::make_unique<Hero>(*this);
-}
-
-void Hero::ShowInfo() const
-{
-    std::cout << Describe() << '\n';
-    m_inventory.ShowInfo();
 }

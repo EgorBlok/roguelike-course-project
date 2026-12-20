@@ -1,4 +1,5 @@
 #include "Battle.hpp"
+#include "ConsoleColor.hpp"
 #include "GameRuleException.hpp"
 
 #include <iostream>
@@ -43,10 +44,10 @@ void Battle::Strike(const BaseCharacter& attacker, BaseCharacter& target)
 
     const int damage = attacker.CalculateAttack(RollPercent());
     target.TakeDamage(damage);
-    std::cout << attacker.GetName() << " наносит " << damage << " урона.";
+    std::cout << attacker.GetName() << " наносит " << Color::Red << damage << " урона." << Color::Reset;
     if (damage > attacker.GetAttack())
     {
-        std::cout << " Критический удар!";
+        std::cout << Color::Red << " Критический удар!" << Color::Reset;
     }
     std::cout << '\n';
 }
@@ -57,13 +58,15 @@ void Battle::CompleteVictory()
     m_hero.ResetAttackBonus();
     const int reward = m_enemy.GetReward();
     m_hero.AddCoins(reward);
-    std::cout << "Победа! Награда: " << reward << " монет.\n";
+    std::cout << Color::Green << "Победа! " << Color::Yellow
+              << "Награда: " << reward << " монет." << Color::Reset << '\n';
 
     const int oldHealth = m_hero.GetHealth();
     m_hero.OnVictory();
     if (m_hero.GetHealth() > oldHealth)
     {
-        std::cout << "Талисман восстановил " << m_hero.GetHealth() - oldHealth << " HP.\n";
+        std::cout << Color::Green << "Талисман восстановил " << m_hero.GetHealth() - oldHealth
+                  << " HP." << Color::Reset << '\n';
     }
 }
 
@@ -101,7 +104,8 @@ bool Battle::UseItem(int index)
 
     if (m_hero.GetHealth() > oldHealth)
     {
-        std::cout << "Восстановлено " << m_hero.GetHealth() - oldHealth << " HP.\n";
+        std::cout << Color::Green << "Восстановлено " << m_hero.GetHealth() - oldHealth
+                  << " HP." << Color::Reset << '\n';
     }
     if (m_hero.GetAttack() > oldAttack)
     {
@@ -118,7 +122,6 @@ void Battle::EnemyTurn()
     {
         m_state = BattleState::eDefeat;
         m_hero.ResetAttackBonus();
-        std::cout << "Поражение! Герой погиб.\n";
     }
 }
 

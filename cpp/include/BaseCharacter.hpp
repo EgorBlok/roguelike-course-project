@@ -8,8 +8,6 @@
 class BaseCharacter
 {
 private:
-    inline static int s_createdCount{ 0 };
-    int m_id{};
     std::string m_name{};
     int m_maxHealth{};
     int m_health{};
@@ -17,12 +15,9 @@ private:
 
 protected:
     void RestoreHealth(int amount);
-    std::string GetBaseInfo() const;
 
 public:
     BaseCharacter(std::string_view name, int maxHealth, int attack);
-    BaseCharacter(const BaseCharacter& other);
-    BaseCharacter& operator=(const BaseCharacter& other);
     virtual ~BaseCharacter() = default;
 
     void TakeDamage(int damage);
@@ -36,13 +31,10 @@ public:
     int GetHealth() const;
     int GetMaxHealth() const;
     virtual int GetAttack() const;
-    int GetId() const;
-    static int GetCreatedCount();
 
     virtual std::string_view GetRole() const = 0;
     virtual std::string Describe() const = 0;
     virtual std::unique_ptr<BaseCharacter> Clone() const = 0;
-    virtual void ShowInfo() const = 0;
 };
 
 std::ostream& operator<<(std::ostream& out, const BaseCharacter& character);

@@ -1,7 +1,5 @@
 #include "Enemy.hpp"
 
-#include <iostream>
-
 Enemy::Enemy(std::string_view name, int maxHealth, int attack, EnemyAbility ability)
     : BaseCharacter{ name, maxHealth, attack }
     , m_ability{ ability }
@@ -29,15 +27,10 @@ std::string_view Enemy::GetRole() const
 
 std::string Enemy::Describe() const
 {
-    return std::string{ GetRole() } + ": " + GetBaseInfo() + ", " + m_ability.Describe();
+    return std::string{ GetRole() } + ": " + std::string{ GetName() } + "  |  " + m_ability.Describe();
 }
 
 std::unique_ptr<BaseCharacter> Enemy::Clone() const
 {
     return std::make_unique<Enemy>(*this);
-}
-
-void Enemy::ShowInfo() const
-{
-    std::cout << Describe() << '\n';
 }

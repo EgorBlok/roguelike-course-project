@@ -14,26 +14,6 @@ BaseCharacter::BaseCharacter(std::string_view name, int maxHealth, int attack)
     {
         throw GameRuleException{ "Здоровье и атака должны быть положительными" };
     }
-    m_id = ++s_createdCount;
-}
-
-BaseCharacter::BaseCharacter(const BaseCharacter& other)
-    : BaseCharacter{ other.m_name, other.m_maxHealth, other.m_attack }
-{
-    m_health = other.m_health;
-}
-
-BaseCharacter& BaseCharacter::operator=(const BaseCharacter& other)
-{
-    // При присваивании персонаж сохраняет свой идентификатор.
-    if (this != &other)
-    {
-        m_name = other.m_name;
-        m_maxHealth = other.m_maxHealth;
-        m_health = other.m_health;
-        m_attack = other.m_attack;
-    }
-    return *this;
 }
 
 void BaseCharacter::TakeDamage(int damage)
@@ -59,19 +39,11 @@ bool BaseCharacter::TryDodge(int) const
     return false;
 }
 
-std::string BaseCharacter::GetBaseInfo() const
-{
-    return m_name + ", HP: " + std::to_string(m_health) + "/" + std::to_string(m_maxHealth)
-        + ", атака: " + std::to_string(GetAttack());
-}
-
 bool BaseCharacter::IsAlive() const { return m_health > 0; }
 std::string_view BaseCharacter::GetName() const { return m_name; }
 int BaseCharacter::GetHealth() const { return m_health; }
 int BaseCharacter::GetMaxHealth() const { return m_maxHealth; }
 int BaseCharacter::GetAttack() const { return m_attack; }
-int BaseCharacter::GetId() const { return m_id; }
-int BaseCharacter::GetCreatedCount() { return s_createdCount; }
 
 std::ostream& operator<<(std::ostream& out, const BaseCharacter& character)
 {
