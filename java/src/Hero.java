@@ -1,10 +1,7 @@
-import java.util.Random;
-
 public final class Hero extends BaseCharacter {
-    private static final Random RANDOM = new Random();
     private Coins coins = new Coins();
     private final Inventory inventory;
-    private Enemy enemy;
+    private int attackBonus;
 
     public Hero(String name, int maxHealth, int attack) {
         super(name == null || name.isEmpty() ? "Безымянный герой" : name,
@@ -15,75 +12,75 @@ public final class Hero extends BaseCharacter {
     public Hero(Hero other) {
         super(other);
         this.coins = other.coins;
+        this.attackBonus = other.attackBonus;
         this.inventory = new Inventory(other.inventory);
-        this.enemy = other.enemy;
+    }
+
+    @Override
+    public int getAttack() {
+        return super.getAttack() + attackBonus;
+    }
+
+    @Override
+    public int calculateAttack(int roll) {
+        Talisman talisman = inventory.getActiveTalisman();
+        if (talisman != null) {
+            return talisman.modifyDamage(getAttack(), roll);
+        }
+        return getAttack();
+    }
+
+    @Override
+    public boolean tryDodge(int roll) {
+        Talisman talisman = inventory.getActiveTalisman();
+        return talisman != null && talisman.tryDodge(roll);
+    }
+
+    public void boostAttack(int amount) {
+        if (amount <= 0 || amount > Integer.MAX_VALUE - getAttack()) {
+            throw new GameRuleException("Недопустимый бонус к атаке");
+        }
+        attackBonus += amount;
+    }
+
+    public void resetAttackBonus() {
+        attackBonus = 0;
+    }
+
+    public boolean useItem(int index, boolean inBattle) {
+        return inventory.useItem(index, this, inBattle);
     }
 
     public void heal(int amount) {
-        if (!isAlive() || amount <= 0 || getHealth() == getMaxHealth()) {
-            throw new GameRuleException("Лечение невозможно");
+        if (getHealth() == getMaxHealth()) {
+            throw new GameRuleException("Здоровье уже полное");
         }
         restoreHealth(amount);
     }
 
-    public void attackEnemy() {
-        attackEnemy(RANDOM.nextInt(100) + 1);
-    }
-
-    public void attackEnemy(int roll) {
-        if (!isAlive()) {
-            throw new GameRuleException("Погибший герой не может атаковать");
-        }
-        if (enemy == null || !enemy.isAlive()) {
-            throw new GameRuleException("Нет живого противника");
-        }
-        if (roll < 1 || roll > 100) {
-            throw new GameRuleException("Результат проверки шанса должен быть от 1 до 100");
-        }
-        int damage = getAttack();
+    public void onVictory() {
         Talisman talisman = inventory.getActiveTalisman();
         if (talisman != null) {
-            damage = talisman.modifyDamage(damage, roll);
+            talisman.onVictory(this);
         }
-        enemy.takeDamage(damage);
-        System.out.print(getName() + " атакует " + enemy.getName() + ": " + damage + " урона");
-        if (damage > getAttack()) {
-            System.out.print(" (критический удар)");
+    }
+
+    public void addCoins(int amount) {
+        if (amount <= 0) {
+            throw new GameRuleException("Недопустимое количество монет");
         }
-        System.out.println(", HP врага: " + enemy.getHealth());
+        coins = coins.plus(new Coins(amount));
     }
 
-    public void setEnemy(Enemy enemy) {
-        this.enemy = enemy;
+    public boolean canAfford(Coins price) {
+        return coins.compareTo(price) >= 0;
     }
 
-public void addCoins(int amount) {
-    if (amount <= 0) {
-        throw new GameRuleException(
-                "Недопустимое количество монет");
-    }
-
-    coins = coins.plus(new Coins(amount));
-}
-
-    public boolean addItem(String name) {
-        return inventory.addItem(name);
-    }
-
-    public boolean removeItem(String name) {
-        return inventory.removeItem(name);
-    }
-
-    public boolean equipTalisman(Talisman talisman) {
-        return inventory.equipTalisman(talisman);
-    }
-
-    public int getItemsCount() {
-        return inventory.getItemsCount();
-    }
-
-    public String getTalisman() {
-        return inventory.getTalisman();
+    public void spendCoins(Coins price) {
+        if (!canAfford(price)) {
+            throw new GameRuleException("Недостаточно монет");
+        }
+        coins = new Coins(getCoins() - price.getAmount());
     }
 
     public int getCoins() {
@@ -100,18 +97,7 @@ public void addCoins(int amount) {
     }
 
     @Override
-    public String describe() {
-        return super.describe() + ", монеты: " + getCoins();
-    }
-
-    @Override
     public Hero cloneCharacter() {
         return new Hero(this);
-    }
-
-    @Override
-    public void showInfo() {
-        System.out.println(describe());
-        inventory.showInfo();
     }
 }

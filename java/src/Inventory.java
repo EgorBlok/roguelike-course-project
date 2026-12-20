@@ -1,54 +1,71 @@
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
-public class Inventory {
+public final class Inventory {
     private static final int MAX_ITEMS = 5;
-    private final List<String> items;
+    private final List<Consumable> items = new ArrayList<>();
     private Talisman talisman;
 
     public Inventory() {
-        this(0);
-    }
-
-    public Inventory(int initialItemsCount) {
-        if (initialItemsCount < 0 || initialItemsCount > MAX_ITEMS) {
-            throw new GameRuleException("Недопустимый размер инвентаря");
-        }
-        items = new ArrayList<>(Collections.nCopies(initialItemsCount, "Начальный предмет"));
     }
 
     public Inventory(Inventory other) {
-        items = new ArrayList<>(other.items);
+        for (Consumable item : other.items) {
+            items.add(item.copy());
+        }
         if (other.talisman != null) {
             talisman = other.talisman.copy();
         }
     }
 
-    public boolean addItem(String itemName) {
-        if (itemName == null || itemName.isEmpty()) {
-            throw new GameRuleException("Название предмета не может быть пустым");
-        }
-        if (items.size() >= MAX_ITEMS) {
-            throw new GameRuleException("Инвентарь заполнен (5 предметов)");
-        }
-        return items.add(itemName);
+    public boolean hasSpace() {
+        return items.size() < MAX_ITEMS;
     }
 
-    public boolean removeItem(String itemName) {
-        if (!items.remove(itemName)) {
-            throw new GameRuleException("Предмет отсутствует в инвентаре");
+    public boolean canAccept(Item item, boolean replace) {
+        if (item instanceof Talisman) {
+            return talisman == null || replace;
         }
+        return item instanceof Consumable && hasSpace();
+    }
+
+    public boolean acceptItem(Item item, boolean replace) {
+        if (item instanceof Talisman newTalisman) {
+            return equipTalisman(newTalisman, replace);
+        }
+        if (item instanceof Consumable potion) {
+            return addItem(potion);
+        }
+        return false;
+    }
+
+    public boolean addItem(Consumable item) {
+        if (item == null || !hasSpace()) {
+            return false;
+        }
+        return items.add(item);
+    }
+
+    public boolean useItem(int index, Hero hero, boolean inBattle) {
+        if (index < 0 || index >= items.size()) {
+            return false;
+        }
+        if (!items.get(index).apply(hero, inBattle)) {
+            return false;
+        }
+        items.remove(index);
         return true;
     }
 
-    public boolean equipTalisman(Talisman talisman) {
-        if (talisman == null) {
-            throw new GameRuleException("Нельзя экипировать пустой талисман");
+    public boolean equipTalisman(Talisman newTalisman) {
+        return equipTalisman(newTalisman, false);
+    }
+
+    public boolean equipTalisman(Talisman newTalisman, boolean replace) {
+        if (newTalisman == null || (talisman != null && !replace)) {
+            return false;
         }
-        this.talisman = talisman;
+        talisman = newTalisman;
         return true;
     }
 
@@ -56,24 +73,15 @@ public class Inventory {
         return items.size();
     }
 
-    public String getTalisman() {
-        return talisman == null ? "" : talisman.getName();
-    }
-
     public Talisman getActiveTalisman() {
         return talisman;
     }
 
     public void showInfo() {
-        System.out.println(toString());
-    }
-
-    @Override
-    public String toString() {
-        String itemLines = IntStream.range(0, items.size())
-                .mapToObj(i -> "\n" + (i + 1) + ". " + items.get(i))
-                .collect(Collectors.joining());
-        return "Предметы: " + items.size() + "/" + MAX_ITEMS + itemLines
-                + "\nТалисман: " + (talisman == null ? "отсутствует" : getTalisman());
+        System.out.println("Предметы: " + items.size() + "/" + MAX_ITEMS);
+        for (int i = 0; i < items.size(); i++) {
+            System.out.println("[" + (i + 1) + "] " + items.get(i).describe());
+        }
+        System.out.println("Талисман: " + (talisman == null ? "отсутствует" : talisman.describe()));
     }
 }

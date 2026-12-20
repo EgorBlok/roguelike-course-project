@@ -1,6 +1,6 @@
 public final class Boss extends Enemy {
     public Boss(String name, int maxHealth, int attack) {
-        super(name, maxHealth, attack);
+        super(name, maxHealth, attack, new EnemyAbility(EnemyAbility.Type.CRITICAL_HIT, 25));
     }
 
     public Boss(Boss other) {
@@ -15,11 +15,6 @@ public final class Boss extends Enemy {
     @Override
     public String getRole() {
         return "Босс";
-    }
-
-    @Override
-    public String describe() {
-        return "Босс: " + getBaseInfo();
     }
 
     @Override

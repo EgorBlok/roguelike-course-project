@@ -7,8 +7,8 @@ public final class HealerTalisman implements Talisman {
     }
 
     @Override
-    public int modifyDamage(int damage, int roll) {
-        return damage;
+    public String getDescription() {
+        return "восстанавливает до " + HEAL_AMOUNT + " HP после победы";
     }
 
     @Override
